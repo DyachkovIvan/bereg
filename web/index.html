@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Берег · Автобусы Петербурга</title>
+</head>
+<body>
+  <aside>
+    <header>
+      <div class="brand"><span>Б</span> Берег <small>Санкт-Петербург</small></div>
+      <h1>Автобусы</h1>
+      <div class="status"><i></i><span id="status" role="status">Загрузка сети…</span></div>
+    </header>
+    <div id="scroll">
+      <section id="details" hidden></section>
+      <div class="heading"><h2>Маршруты</h2><button id="reset">Показать все</button></div>
+      <nav id="routes"></nav>
+      <select id="direction" hidden aria-label="Направление"></select>
+      <label class="toggle"><input id="stops" type="checkbox" checked> Остановочные платформы</label>
+      <details><summary>Слои карты</summary>
+        <div id="layers"></div>
+      </details>
+      <section class="files">
+        <h2>Мои слои</h2>
+        <button id="upload">＋ Загрузить GeoJSON</button>
+        <input type="file" id="file" hidden accept=".json,.geojson">
+        <div class="tools">
+          <button id="draw">Рисовать зону</button><button id="export">Экспорт</button>
+          <button id="edit">Изменить</button><button id="remove">Удалить</button>
+          <button id="save" hidden>Сохранить</button><button id="cancel" hidden>Отмена</button>
+        </div>
+        <input id="title" hidden placeholder="Название зоны" aria-label="Название объекта">
+        <p id="message" role="status">Зоны, маршруты и остановки · до 2 МБ</p>
+        <select id="objects" hidden aria-label="Загруженные объекты"></select>
+      </section>
+      <details><summary id="total">Машины</summary><div id="fleet"></div></details>
+    </div>
+    <footer>Модель движения · Трассы и остановки © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></footer>
+  </aside>
+  <main>
+    <div id="map" tabindex="0" aria-label="Карта движения автобусов"></div>
+    <div class="places"><button data-place="west">Ломоносов</button><button data-place="center">Петергоф</button><button data-place="east">Петербург</button></div>
+    <div class="legend">➤ Направление движения <span>● Нет свежего GPS</span></div>
+  </main>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

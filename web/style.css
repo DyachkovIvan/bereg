@@ -1,0 +1,66 @@
+@import 'ol/ol.css';
+:root { font: 15px/1.4 "Segoe UI", Arial, sans-serif; color: #152537; background: #e2e7ec; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 350px 1fr; }
+aside { z-index: 1; background: white; display: flex; flex-direction: column; min-height: 0; box-shadow: 2px 0 15px #101e331c; }
+header, #scroll { padding: 20px 22px; }
+header { background: #12283c; color: white; }
+.brand, .heading, .status, nav button, .toggle { display: flex; align-items: center; gap: 10px; }
+.brand { font-size: 19px; font-weight: 700; }
+.brand span { background: #adf69b; color: #132d35; padding: 1px 9px; border-radius: 9px; transform: skew(-9deg); }
+small { font-size: 13px; font-weight: 400; color: #c6d8e5; margin-left: auto; }
+h1 { margin: 16px 0 3px; font-size: 30px; letter-spacing: -1px; }
+h2 { font-size: 17px; margin: 0; }
+.status { color: #d3e2ed; font-size: 13px; }
+i { width: 8px; height: 8px; background: #ffbc64; border-radius: 50%; }
+.live i { background: #9fea88; }
+#scroll { overflow-y: auto; flex: 1; }
+.heading { justify-content: space-between; }
+button, select { font: inherit; color: inherit; cursor: pointer; border: 0; background: transparent; padding: 0; }
+button:hover { color: #1056b0; }
+#reset { color: #225fbb; font-size: 13px; }
+nav { margin-top: 10px; }
+nav button, #fleet button { width: 100%; padding: 12px 6px; border-bottom: 1px solid #e8edf2; text-align: left; font-size: 14px; }
+nav button[aria-pressed=true], nav button:hover, #fleet button:hover { background: #eff5fc; border-radius: 8px; }
+nav b, #details b { display: inline-block; color: white; background: var(--color); border-radius: 8px; padding: 5px 6px; min-width: 56px; text-align: center; font-size: 15px; }
+nav button span { margin-left: auto; color: #637383; }
+select, #upload { width: 100%; margin-top: 12px; border: 1px solid #cbd6e2; padding: 10px; border-radius: 10px; background: #fafbfd; }
+#upload { font-weight: 600; color: #1955ae; border: 1px dashed #85a9dc; background: #f3f8ff; }
+.toggle, details { padding: 16px 0; font-size: 14px; }
+input[type=checkbox] { accent-color: #1868de; width: 17px; height: 17px; }
+.files { border-block: 1px solid #e1e6eb; padding: 16px 0; }
+#message, footer { font-size: 12px; color: #596e80; }
+#message { margin: 8px 0 0; }
+footer { padding: 12px 20px; border-top: 1px solid #e9edf0; }
+a { color: inherit; }
+summary { cursor: pointer; }
+#details { padding: 14px; background: #edf4fb; margin-bottom: 18px; border-radius: 12px; overflow-wrap: anywhere; }
+#details p { margin: 7px 0 0; font-size: 14px; }
+#details button { float: right; font-size: 20px; padding-inline: 5px; }
+main { position: relative; min-width: 0; }
+#map { position: absolute; inset: 0; }
+.inactive canvas { filter: grayscale(1) contrast(.65) brightness(1.09); }
+.places, .legend { position: absolute; left: 16px; display: flex; background: white; padding: 5px; border-radius: 13px; box-shadow: 0 2px 12px #16334826; }
+.places { top: 16px; }
+.places button { padding: 8px 12px; font-weight: 600; font-size: 14px; }
+.places button + button { border-left: 1px solid #ddd; }
+.legend { bottom: 30px; font-size: 13px; gap: 14px; padding: 10px 14px; }
+.legend span { color: #697787; }
+.ol-zoom { left: auto; right: 12px; top: 42%; }
+.ol-zoom button { width: 38px; height: 38px; }
+@media(max-width:760px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 53dvh 47dvh; }
+  main { grid-row: 1; }
+  header { padding: 10px 16px; }
+  .brand, h1, footer, .legend { display: none; }
+  #scroll { padding: 14px; }
+  .places { left: 6px; top: 6px; }
+  .places button { font-size: 12px; padding: 7px; }
+}
+
+.tools {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.tools button, #title, #details .track {padding:7px;border:1px solid #bccfe2;border-radius:8px;font-size:14px}
+#details .track {float:none;margin-top:8px;background:white}
+#layers label {display:block;padding:5px}
+#title {width:100%;margin-top:8px}
+.ol-scale-line {bottom:4px;left:8px;background:#152537bb}

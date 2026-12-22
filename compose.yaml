@@ -1,0 +1,198 @@
+name: bus-streaming
+x-spark: &spark
+  build: ./spark
+
+services:
+  kafka:
+    image: apache/kafka:4.0.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 5s
+      timeout: 10s
+      retries: 25
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    environment:
+      KAFKA_CLUSTERS_0_NAME: Petersburg
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      DYNAMIC_CONFIG_ENABLED: "false"
+      KAFKA_CLUSTERS_0_READONLY: "true"
+    ports:
+      - "127.0.0.1:8083:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  pgadmin:
+    image: dpage/pgadmin4:9.11
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@bereg.example.com
+      PGADMIN_DEFAULT_PASSWORD: transport
+      PGADMIN_CONFIG_CHECK_EMAIL_DELIVERABILITY: "False"
+    ports:
+      - "127.0.0.1:8084:80"
+    volumes:
+      - ./database/servers.json:/pgadmin4/servers.json:ro
+      - ./database:/queries:ro
+    depends_on:
+      postgis:
+        condition: service_healthy
+
+  kafka-init:
+    image: apache/kafka:4.0.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command: ["/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--create", "--if-not-exists", "--topic", "bus.gps", "--partitions", "6", "--replication-factor", "1"]
+
+  postgis:
+    ports:
+      - "127.0.0.1:55432:5432"
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: transport
+      POSTGRES_USER: transport
+      POSTGRES_PASSWORD: transport
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/20-transport.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U transport -d transport"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.28.2
+    environment:
+      GEOSERVER_ADMIN_USER: admin
+      GEOSERVER_ADMIN_PASSWORD: bus-demo-admin
+      EXTRA_JAVA_OPTS: "-Xms256m -Xmx768m"
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - geo-data:/opt/geoserver_data
+
+  geoserver-init:
+    build: ./demo
+    command: ["python", "publish.py"]
+    volumes:
+      - ./database/schema.sql:/app/schema.sql:ro
+    depends_on:
+      geoserver:
+        condition: service_started
+      postgis:
+        condition: service_healthy
+
+  simulator:
+    build: ./demo
+    environment:
+      BUS_COUNT: ${BUS_COUNT:-30}
+      GPS_INTERVAL_SECONDS: "${GPS_INTERVAL_SECONDS:-1}"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      geoserver-init:
+        condition: service_completed_successfully
+
+  spark-master:
+    <<: *spark
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master"]
+    ports:
+      - "127.0.0.1:8082:8080"
+
+  spark-worker:
+    <<: *spark
+    volumes:
+      - checkpoints:/checkpoints
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "--cores", "2", "--memory", "1g", "spark://spark-master:7077"]
+    depends_on:
+      - spark-master
+
+  spark-storage:
+    <<: *spark
+    user: "0:0"
+    command: ["chown", "-R", "185:0", "/checkpoints", "/ivy"]
+    volumes:
+      - checkpoints:/checkpoints
+      - spark-jars:/ivy
+
+  spark-stream:
+    <<: *spark
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=spark-stream
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.executor.cores=1
+      - --conf
+      - spark.executor.memory=768m
+      - --conf
+      - spark.sql.shuffle.partitions=2
+      - --conf
+      - spark.jars.ivySettings=/app/ivysettings.xml
+      - --conf
+      - spark.jars.ivy=/ivy
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.1
+      - /app/stream.py
+    environment:
+      SPARK_LOCAL_HOSTNAME: spark-stream
+    volumes:
+      - checkpoints:/checkpoints
+      - spark-jars:/ivy
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      geoserver-init:
+        condition: service_completed_successfully
+      spark-storage:
+        condition: service_completed_successfully
+      spark-worker:
+        condition: service_started
+      postgis:
+        condition: service_healthy
+    restart: on-failure
+
+  imports:
+    build: ./demo
+    command: ["python", "imports.py"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      geoserver-init:
+        condition: service_completed_successfully
+
+  web:
+    depends_on:
+      imports:
+        condition: service_started
+    build: ./web
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  kafka-data:
+  pg-data:
+  geo-data:
+  checkpoints:
+  spark-jars:
